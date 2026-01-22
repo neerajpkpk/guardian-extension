@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Zero-Trust Browser Guardian",
+  "description": "Detects social engineering attacks and prevents accidental data leaks in real time.",
+  "version": "1.0",
+
+  "permissions": [
+    "activeTab",
+    "storage",
+    "scripting"
+  ],
+
+  "background": {
+    "service_worker": "background.js"
+  },
+
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"]
+    }
+  ],
+
+  "action": {
+    "default_popup": "popup/popup.html"
+  }
+}
