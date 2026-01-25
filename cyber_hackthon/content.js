@@ -1,5 +1,10 @@
-﻿(() => {
+﻿
+
+
+(() => {
   console.log("🛡️ Guardian V7.3 Active | Warn-only | UX Safe");
+
+  
 
   /* ================================
      1. VERHOEFF (AADHAAR)
@@ -131,15 +136,94 @@
     }
   }
 
-  /* ================================
-     6. FINAL DECISION (WARN-ONLY)
-  ================================= */
-  function decide(rule, ml) {
-    if (rule.risk !== "low" || ml.risk !== "low") {
-      return "warn";
-    }
-    return "allow";
+
+
+
+
+
+
+
+
+ 
+
+
+
+/* ================================
+   8. FINAL RISK ENGINE
+================================= */
+function finalRiskEngine(signals) {
+  let score = 0;
+  const reasons = [];
+
+  /* ---- STEP 5 : DATA RISK ---- */
+  if (signals.data?.risk === "high") {
+    score += 3;
+    reasons.push("Highly sensitive data detected");
+  } else if (signals.data?.risk === "medium") {
+    score += 2;
+    reasons.push("Sensitive data detected");
   }
+
+  /* ---- STEP 6 : ENTROPY ---- */
+  if (signals.entropy === "high") {
+    score += 2;
+    reasons.push("High-entropy secret detected");
+  }
+
+  /* ---- STEP 7 : ML JUDGEMENT ---- */
+  if (signals.ml?.risk === "high") {
+    score += 3;
+    reasons.push("AI flagged high-risk intent");
+  } else if (signals.ml?.risk === "medium") {
+    score += 2;
+    reasons.push("AI flagged suspicious intent");
+  }
+
+  /* ---- FINAL LEVEL ---- */
+  let level = "low";
+  if (score >= 6) level = "high";
+  else if (score >= 3) level = "medium";
+
+  return {
+    score,
+    level,
+    reasons
+  };
+}
+
+
+
+
+/* ================================
+   6. FINAL DECISION (WARN-ONLY)
+================================= */
+function decide(rule, ml) {
+  const final = finalRiskEngine({
+    data: rule,
+    entropy: rule.risk !== "low" ? "high" : "low",
+    ml: ml
+  });
+
+  console.log("🧠 Final Risk Engine:", final);
+
+  if (final.level !== "low") {
+    return "warn";
+  }
+  return "allow";
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
 
   /* ================================
      7. PASTE HANDLER
@@ -180,4 +264,273 @@
     }
   }, true);
 
+})();
+
+
+
+
+
+
+
+(() => {
+  console.log("🧠 Step 2: Psychological Detector Active");
+
+  function detectPsychologicalAttack(pageText) {
+    if (!pageText || pageText.length < 50) return null;
+
+    const text = pageText.toLowerCase();
+    let score = 0;
+    const reasons = [];
+
+    const RULES = {
+      fear: [
+        "account suspended",
+        "account blocked",
+        "security alert",
+        "unusual activity",
+        "legal action",
+        "compromised",
+        "account band",
+        "khata band",
+        "case darj"
+      ],
+      urgency: [
+        "act now",
+        "immediately",
+        "within 24 hours",
+        "urgent",
+        "expires today",
+        "last chance",
+        "verify now",
+        "abhi verify karo",
+        "turant",
+        "jaldi karein"
+      ],
+      authority: [
+        "bank",
+        "government",
+        "official",
+        "support team",
+        "security department",
+        "admin",
+        "income tax",
+        "police"
+      ]
+    };
+
+    // 🔹 Keyword + repetition detection
+    for (const [type, keywords] of Object.entries(RULES)) {
+      for (const k of keywords) {
+        if (text.includes(k)) {
+          score += (type === "fear" ? 3 : 2);
+          reasons.push(`${type}: "${k}"`);
+
+          // repetition = extra pressure
+          const count = text.split(k).length - 1;
+          if (count > 1) {
+            score += 1;
+            reasons.push(`repeated pressure: "${k}"`);
+          }
+        }
+      }
+    }
+
+    // 🔹 False-positive reduction (blogs, news, guides)
+    const SAFE_CONTEXT = [
+      "news",
+      "blog",
+      "article",
+      "awareness",
+      "how to",
+      "guide",
+      "example"
+    ];
+
+    for (const safeWord of SAFE_CONTEXT) {
+      if (text.includes(safeWord)) {
+        score -= 2;
+      }
+    }
+
+    if (score <= 1) return null;
+
+    // 🔹 Normalize risk level
+    const level =
+      score >= 6 ? "high" :
+      score >= 3 ? "medium" :
+      "low";
+
+    return {
+      layer: "psychological",
+      score,
+      level,
+      reasons,
+      explain:
+        "Language uses fear, urgency, or authority to pressure the user"
+    };
+  }
+
+  // 🔹 Run detector
+  const pageText = document.body.innerText;
+  const result = detectPsychologicalAttack(pageText);
+
+  if (result) {
+    console.log("🛑 Psychological manipulation detected:", result);
+  }
+})();
+
+
+
+
+
+
+
+
+
+
+
+
+
+(() => {
+  console.log("🔐 Step 3: Password & Domain Context Detector Active");
+
+  function detectPasswordContext() {
+    const passwordFields = Array.from(
+      document.querySelectorAll('input[type="password"]')
+    ).filter(el => el.offsetParent !== null); // visible only
+
+    if (passwordFields.length === 0) return null;
+
+    const domain = window.location.hostname;
+    let risk = "low";
+    const reasons = [];
+
+    // 🔹 Domain checks
+    const suspiciousTLDs = [".xyz", ".top", ".tk", ".zip", ".review"];
+    if (suspiciousTLDs.some(tld => domain.endsWith(tld))) {
+      risk = "medium";
+      reasons.push("Suspicious top-level domain");
+    }
+
+    // IP-based domain
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(domain)) {
+      risk = "high";
+      reasons.push("IP-based domain used for login");
+    }
+
+    // Very long domain
+    if (domain.length > 35) {
+      risk = "medium";
+      reasons.push("Unusually long domain name");
+    }
+
+    // Too many subdomains
+    const subdomainCount = domain.split(".").length - 2;
+    if (subdomainCount >= 3) {
+      risk = "medium";
+      reasons.push("Excessive subdomains (possible spoofing)");
+    }
+
+    return {
+      layer: "context",
+      passwordFields: passwordFields.length,
+      domain,
+      risk,
+      reasons
+    };
+  }
+
+  const contextResult = detectPasswordContext();
+
+  if (contextResult) {
+    console.log("🔍 Password context detected:", contextResult);
+  }
+})();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+(() => {
+  console.log("🕶️ Step 4: Dark Pattern Detector Active");
+
+  function detectDarkPatterns() {
+    const patterns = [];
+    let risk = "low";
+
+    // 🔹 1. Fullscreen overlay detection
+    const overlays = Array.from(document.querySelectorAll("*")).filter(el => {
+      const style = window.getComputedStyle(el);
+      return (
+        style.position === "fixed" &&
+        parseInt(style.zIndex) >= 999 &&
+        (style.width === "100vw" || style.width === window.innerWidth + "px") &&
+        (style.height === "100vh" || style.height === window.innerHeight + "px")
+      );
+    });
+
+    if (overlays.length > 0) {
+      patterns.push("fullscreen_overlay");
+      risk = "medium";
+    }
+
+    // 🔹 2. Scroll lock detection
+    const bodyStyle = window.getComputedStyle(document.body);
+    if (bodyStyle.overflow === "hidden") {
+      patterns.push("scroll_locked");
+      risk = "medium";
+    }
+
+    // 🔹 3. Missing / disabled close button
+    if (overlays.length > 0) {
+      const hasCloseButton = overlays.some(overlay =>
+        overlay.querySelector('button, [role="button"], .close, .cancel')
+      );
+
+      if (!hasCloseButton) {
+        patterns.push("no_clear_exit");
+        risk = "high";
+      }
+    }
+
+    // 🔹 4. Fake countdown timer detection
+    const timerText = document.body.innerText.toLowerCase();
+    const timerPatterns = [
+      "expires in",
+      "time left",
+      "minutes remaining",
+      "seconds remaining",
+      "offer ends"
+    ];
+
+    if (timerPatterns.some(t => timerText.includes(t))) {
+      patterns.push("countdown_pressure");
+      risk = risk === "high" ? "high" : "medium";
+    }
+
+    if (patterns.length === 0) return null;
+
+    return {
+      layer: "dark_pattern",
+      patterns,
+      risk
+    };
+  }
+
+  const darkResult = detectDarkPatterns();
+
+  if (darkResult) {
+    console.log("🕶️ Dark pattern detected:", darkResult);
+  }
 })();
