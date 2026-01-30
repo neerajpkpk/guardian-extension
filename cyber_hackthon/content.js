@@ -64,7 +64,7 @@
     const digitsOnly = text.replace(/\D/g, "");
 
     // Aadhaar
-    if (digitsOnly.length >= 12) {
+    if (digitsOnly.length == 12) {
       const m = digitsOnly.match(/\d{12}/g);
       if (m) {
         for (const n of m) {
@@ -374,9 +374,14 @@ function decide(rule, ml) {
   const pageText = document.body.innerText;
   const result = detectPsychologicalAttack(pageText);
 
-  if (result) {
-    console.log("🛑 Psychological manipulation detected:", result);
-  }
+  if (result && result.level !== "low") {
+  alert(
+    "⚠️ Possible Scam Detected\n\n" +
+    result.reasons.join("\n") +
+    "\n\nThis page may be using fear or urgency tactics."
+  );
+}
+
 })();
 
 
@@ -442,9 +447,24 @@ function decide(rule, ml) {
 
   const contextResult = detectPasswordContext();
 
-  if (contextResult) {
-    console.log("🔍 Password context detected:", contextResult);
+  if (contextResult && contextResult.risk !== "low") {
+
+  const message =
+    "🔐 PASSWORD SAFETY WARNING\n\n" +
+    "A password field was detected on this website.\n\n" +
+    "Domain: " + contextResult.domain + "\n" +
+    "Risk level: " + contextResult.risk.toUpperCase() + "\n\n" +
+    "Reasons:\n• " + contextResult.reasons.join("\n• ") +
+    "\n\nDo you want to continue?";
+
+  const ok = confirm(message);
+
+  if (!ok) {
+    // user ne mana kiya → kuch mat karo
+    console.log("❌ User cancelled due to password risk");
   }
+}
+
 })();
 
 
@@ -529,8 +549,19 @@ function decide(rule, ml) {
   }
 
   const darkResult = detectDarkPatterns();
+  if (darkResult && darkResult.risk !== "low") {
 
-  if (darkResult) {
-    console.log("🕶️ Dark pattern detected:", darkResult);
+  const message =
+    "🕶️ DARK PATTERN WARNING\n\n" +
+    "This website may be using manipulative design tricks.\n\n" +
+    "Risk level: " + darkResult.risk.toUpperCase() + "\n\n" +
+    "Detected patterns:\n• " + darkResult.patterns.join("\n• ") +
+    "\n\nDo you want to continue?";
+
+  const ok = confirm(message);
+
+  if (!ok) {
+    console.log("❌ User cancelled due to dark pattern risk");
   }
+}
 })();
